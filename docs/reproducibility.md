@@ -2,6 +2,10 @@
 
 ## What the archive establishes
 
+See [the submission analysis](submission.md) for the per-language choices,
+[environment records](environment.md) for package versions, and
+[preliminary results](results.md) for the organizer scores.
+
 The reconstruction uses the ICL runner from revision `79b2984` and the
 advanced pipeline from `07099a5`, also present in `576ac13`. The private
 submission manifest identifies matching outputs by SHA-256. Some files also
@@ -65,6 +69,43 @@ run the hybrid pipeline:
 uv run --locked --extra neural scripts/translate.py @configs/hybrid.args \
   --in data/source --out runs/hybrid --provenance data/PROVENANCE.tsv
 ```
+
+## Build a terminology database
+
+The [synthetic example](../examples/README.md) exercises this step offline.
+For your own terms, create UTF-8 TSVs in `data/terms/manual/`. Use `zh`
+for the Chinese headword and `category` for the term type. Supply `en`,
+`id`, or both for translations. Separate alternatives with semicolons.
+Optional fields are `register`, `meaning_en`, `avoid`, and `license`.
+
+```bash
+uv run --locked scripts/build_termdb.py \
+  --manual data/terms/manual --raw data/terms/raw \
+  --attested data/source --out data/termdb.jsonl
+```
+
+The builder merges matching headwords, keeps categorized terms of at least
+two characters, and requires a usable English or Indonesian rendering.
+`--attested` restricts the result to terms matched in local Chinese cues.
+Omit that flag for a reusable glossary. Use `--termdb data/termdb.jsonl`
+with `scripts/translate.py` for optional edits or `scripts/evaluate.py`
+for terminology recall.
+
+For additional sources, place any of these files under `--raw`:
+
+| Filename | Format |
+| --- | --- |
+| `cedict.txt` | CC-CEDICT English glosses. `--fetch` downloads this file if absent. |
+| `cidict.txt` | CC-CIDICT Indonesian glosses in the same format |
+| `idiomkb.json` | IdiomKB records with `idiom` or `zh` and `en_meaning` |
+| `petci.tsv` | PETCI headword and English translations, without a header |
+
+The default build reads local files only. `--enrich` sends incomplete entries
+to the configured translation server. Filter the terms first to limit calls.
+Check each source's license yourself. `--exclude-nc` drops combined entries
+with a noncommercial label before enrichment. Unknown terms retain an
+`unknown` license label. Neither filtering nor attribution grants permission
+to redistribute a database.
 
 ## Evaluate local translations
 

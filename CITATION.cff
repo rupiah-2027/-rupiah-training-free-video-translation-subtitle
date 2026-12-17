@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite this software when using Team rupiah's reconstructed subtitle translation pipelines."
+type: software
+title: "Team rupiah: Training-free subtitle translation for WMT26"
+authors:
+  - name: "Team rupiah"
+version: "0.1.0"
+license: Apache-2.0
+repository-code: "https://github.com/rupiah-2027/-rupiah-training-free-video-translation-subtitle"
+keywords:
+  - machine translation
+  - subtitles
+  - in-context learning
+  - WMT26

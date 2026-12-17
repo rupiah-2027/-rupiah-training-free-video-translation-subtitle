@@ -15,6 +15,11 @@ from ..subtitle_io import parse_srt, write_srt
 from .pipeline import ICL, Advanced, translate_cues
 
 
+def run_names(sources: str) -> set[str]:
+    """Run names may appear in directory paths, archive members or server-qualified paths."""
+    return set(re.split(r"[/:\s|]+", sources))
+
+
 def read_routes(path: Path) -> dict[tuple[str, str], str]:
     """Map the run directories recorded by trace_submission.py to translation modes."""
     routes = {}
@@ -24,7 +29,7 @@ def read_routes(path: Path) -> dict[tuple[str, str], str]:
             raise ValueError("Provenance TSV needs vid, lang and sources columns")
         for row in reader:
             key = (row["vid"], row["lang"])
-            sources = re.split(r"[/:\s|]+", row["sources"] or "")
+            sources = run_names(row["sources"] or "")
             modes = [
                 mode for run, mode in (("out_icl", "icl"), ("out_p1", "advanced")) if run in sources
             ]

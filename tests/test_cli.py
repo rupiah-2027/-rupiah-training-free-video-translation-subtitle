@@ -129,12 +129,23 @@ def test_verify_submission_rejects_a_changed_file(tmp_path):
     (tmp_path / "clip_zh.srt").write_text(SOURCE)
     routes = tmp_path / "routes.tsv"
     digest = sha256(SOURCE.encode()).hexdigest()
-    routes.write_text(f"vid\tlang\tsources\tsha256\nclip\ten\tout_icl/\t{digest}\n")
+    routes.write_text(f"vid\tlang\tsources\tsha256\nclip\ten\tout_icl/ | run:out_pe/\t{digest}\n")
     archive = tmp_path / "example.zip"
     args = ["--src", tmp_path, "--zip", archive, "--provenance", routes]
     with ZipFile(archive, "w") as z:
         z.writestr("en/clip_en.srt", SOURCE)
-    assert "Files verified: 1" in run("verify_submission", *args).stdout
+    report = run("verify_submission", *args).stdout
+    assert "Files verified: 1" in report and "also matches post-edit: 1" in report
+    organizer = tmp_path / "organizer"
+    (organizer / "en").mkdir(parents=True)
+    copy = organizer / "en/clip_en.srt"
+    copy.write_bytes(SOURCE.encode())
+    assert (
+        "Organizer copies verified: 1"
+        in run("verify_submission", *args, "--organizer", organizer).stdout
+    )
+    copy.write_bytes(b"changed")
+    assert run("verify_submission", *args, "--organizer", organizer, check=False).returncode != 0
     with ZipFile(archive, "w") as z:
         z.writestr("en/clip_en.srt", SOURCE + "\n")
     assert run("verify_submission", *args, check=False).returncode != 0
